@@ -47,6 +47,8 @@ A treasury adopts Kaap with two of its own requests: one adds a role named `guar
 
 ## What is live, and what is not
 
+Kaap was wound down on 3 Dec 2026, after the hackathon. The contracts, the sealed reader and the site stay up. The hosted watcher is stopped, so new requests are no longer judged or vetoed by themselves, and the site's try-it button is switched off.
+
 | Thing | Where | State |
 |---|---|---|
 | Guard contract | [`kaap-guard-1113045147.testnet`](https://testnet.nearblocks.io/address/kaap-guard-1113045147.testnet) | Live on testnet since 13 Nov 2026, no access keys. It has strict mode and a 24-hour wait on key changes |
@@ -54,8 +56,8 @@ A treasury adopts Kaap with two of its own requests: one adds a role named `guar
 | Demo treasury | [`kaap-dao-1113045321.testnet`](https://testnet.nearblocks.io/address/kaap-dao-1113045321.testnet) | Sputnik DAO 3.2 with the role setup of a NEAR Business treasury, enrolled, no access keys |
 | Sealed reader | OutLayer project `kaap-sealed-owner-1113041743.testnet/kaap-sealed` | Live on testnet, running inside Intel TDX. Published by an owner account whose key is offline; the watcher only calls it |
 | A theft stopped | Request #1 of the demo treasury | [filed](https://testnet.nearblocks.io/txns/583jbKshP4USdjmBRnX9wrRjFYg9NvTURdBuWqAo1q5a), [read in sealed hardware](https://testnet.nearblocks.io/txns/6Lm1adNQeQrm75QBoWcEmAaG1dskrajEUCQCisatU12L), [recorded](https://testnet.nearblocks.io/txns/CNqvoFb8Ly3txbrYMuXyRWwPM6Enp1PYr6oGUcVjcS83), [rejected by the guard](https://testnet.nearblocks.io/txns/66WDukXKMVFbeyZ6aAbsTMgZDwCAwXFNSSagM9MkQagz) |
-| The check, the site and the docs | [kaap-snowy.vercel.app](https://kaap-snowy.vercel.app), from `packages/web` and `packages/cli` | Live. The check reads any Sputnik DAO on mainnet or testnet with no key, and the try-it button files a real request on the demo treasury |
-| Always-on watcher | `packages/worker` | Live since 12 Nov 2026 as one container on Railway, watching the demo treasury: [its status page](https://watcher-production-2350aa2a.up.railway.app/status). It runs on free RPC providers |
+| The check, the site and the docs | [kaap-snowy.vercel.app](https://kaap-snowy.vercel.app), from `packages/web` and `packages/cli` | Live. The check reads any Sputnik DAO on mainnet or testnet with no key. The try-it button is switched off since the watcher stopped |
+| Always-on watcher | `packages/worker` | Stopped on 3 Dec 2026. It ran from 12 Nov to 3 Dec 2026 as one container on Railway, watching the demo treasury on free RPC providers, and every fake theft filed through the site's button in that time was rejected. To run one yourself, see `packages/worker/HOSTING.md` |
 | Strict mode | In the guard above | Live, and no treasury on the live guard has turned it on yet. On testnet a copy of the guard with the same code rejected a request for a treasury in strict mode on a verdict whose only finding was an unread hash, and refused a verdict rated the same way for a treasury in the default mode ([attack suite](packages/attack/RESULTS.md), rows 4.11 and 4.15). Those verdicts were signed with a test key and the requests were plain transfers: no verdict from the sealed reader has been used that way yet |
 | Earlier deployments | The guards of 29 Oct and 11 Nov 2026 | Still on chain with their own registries and treasuries. `kaap verify` and `kaap check` read their requests against their own records in `deployments/` |
 | Mainnet | | Not deployed. Kaap reads mainnet treasuries and does nothing else there |
@@ -70,7 +72,7 @@ No wallet, no key and no test tokens are needed for any step here.
 2. Press **Read the demo treasury's hash-only request**. You see request #8, "Authenticate DAO for confidential intents", one finding, `HASH_UNVERIFIED`, and the line "The guard will not veto this. Members decide." Kaap cannot read a bare hash and says so.
 3. Press **Use the words saved for this demo request**. Kaap checks that the words hash to the request's 64 characters, then reads them. You see a second effect, an intents key change that adds a key, the findings `HASH_TEXT_DANGEROUS` (critical) and `INTENTS_KEY_CHANGE` (high), and "Kaap's guard must veto this."
 4. Go back to the home page and press **Watch a theft get stopped**. You see request #1: it says "Monthly salary payment to alice...", it pays `a1ice...`, and under it are the four transactions of the run that rejected it, each a link to the explorer.
-5. Under the check, press **File the fake theft**. This files a real request on the demo treasury, and the page shows each step as it lands: read in sealed hardware, verdict, the guard's reject, the record, each with its transaction. It needs Kaap's watcher to be running; where it is not, the page says so.
+5. Under the check, press **File the fake theft**. This files a real request on the demo treasury, and the page shows each step as it lands: read in sealed hardware, verdict, the guard's reject, the record, each with its transaction. It needs Kaap's watcher to be running. The hosted one was stopped on 3 Dec 2026, so the button is switched off and the page says so; step 4 shows a run it served.
 6. Now a real one. On the check screen type a mainnet treasury, for example `marketing.sputnik-dao.near`, set **Network** to **Mainnet**, and press **Read it**. Kaap reads its latest request from two providers at one final block.
 
 To run the site yourself, with Node 24, from a clone of this repository:
@@ -290,7 +292,7 @@ flowchart TB
 - `kaap check` and `kaap verify`, with no keys, on any machine with Node 24.
 - A public record of every verdict in the registry, and an evidence record of what the AI check found.
 - The evaluation, with its misses published: [packages/sealed/AI-EVAL.md](packages/sealed/AI-EVAL.md).
-- A button that files a fake theft on the demo treasury, so you can watch the guard reject it live. The site files it with a key that can do nothing else.
+- A button that files a fake theft on the demo treasury, so you can watch the guard reject it live. The site files it with a key that can do nothing else. Switched off since the hosted watcher stopped on 3 Dec 2026.
 - A paid check of one's own for one cent through an OutLayer payment key. Its verdict is signed with a key derived for the payer, so it can never veto.
 
 ## NEAR tools used
@@ -527,7 +529,7 @@ What you still have to trust, and what Kaap does not do:
 - **Changes that need no request.** Kaap guards requests. A change to a treasury's own code that does not go through a request is outside what any veto can stop. Kaap notices it while a request is open: it judges the open requests again, and stops watching a treasury whose code is no longer a Sputnik DAO release, which shows on the watcher's status page. `kaap verify` shows a code change since a verdict. Members get no alert for the code change itself.
 - **No independent audit** has been done.
 - **The watcher's key.** The key on the watcher's host can run the sealed reader and pay for it, and nothing else. The reader is published under a separate owner account whose key is offline, and OutLayer refused all five of the watcher's attempts to publish a build, choose the active one, remove one, take the project or delete it (`node scripts/attack-sealed-owner.mjs`, output in PROOF.md). Someone who stole the watcher's key could still spend its balance on real verdicts and on the vetoes the rules allow. The two deployments before 13 Nov 2026 obey a project the watcher's account still owns.
-- **One small host.** The watcher is one container on Railway, watching one treasury, the demo one. It has run there since 12 Nov 2026 only, nobody is on call for it, and no real treasury is enrolled.
+- **One small host.** The watcher ran as one container on Railway from 12 Nov to 3 Dec 2026, watching one treasury, the demo one. Nobody was on call for it, no real treasury was enrolled, and it is stopped now.
 
 The limits page in the docs, [packages/web/content/docs/trust/limits.mdx](packages/web/content/docs/trust/limits.mdx), goes through each of these.
 
